@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- Push taps. The SDK delivers the click broadcast explicitly to the class named by
+             BkPushActionReceiver; without it the broadcast is package-scoped by action and a
+             receiver without a matching intent filter never gets it. An app with its own click
+             receiver overrides the value with tools:replace="android:value". -->
+        <receiver
+            android:name="com.upshotreactlibrary.upshot.push.UpshotPushAction"
+            android:exported="false" />
+
+        <meta-data
+            android:name="BkPushActionReceiver"
+            android:value="com.upshotreactlibrary.upshot.push.UpshotPushAction" />
+    </application>
+
+</manifest>

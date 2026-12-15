@@ -1,23 +1,30 @@
 {
   "name": "react-native-upshotsdk",
   "title": "React Native Upshot",
-  "version": "0.4.9",
+  "version": "1.0.0",
   "description": "This framework will enable you to track events, send notifications, In-apps messages to your users",
-  "main": "index.js",
-  "types": "index.d.ts",
+  "main": "./lib/commonjs/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/src/index.d.ts",
+  "react-native": "./src/index.ts",
+  "source": "./src/index.ts",
   "files": [
-    "index.js",
-    "index.d.ts",
-    "UpshotConstants.js",
-    "UpshotConstants.d.ts",
-    "android/",
-    "ios/",
+    "src",
+    "lib",
+    "android/build.gradle",
+    "android/src",
+    "ios",
     "react-native-upshotsdk.podspec",
     "README.md",
-    "LICENSE"
+    "CHANGELOG.md",
+    "LICENSE",
+    "!**/__tests__",
+    "!**/.*"
   ],
   "scripts": {
-    "build:types": "tsc --project tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "build": "bob build",
+    "prepare": "bob build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -26,7 +33,10 @@
     "baseUrl": "https://github.com/Upshot-AI/upshot-react-native.git"
   },
   "keywords": [
-    "react-native"
+    "react-native",
+    "ios",
+    "android",
+    "upshot"
   ],
   "author": {
     "name": "upshot",
@@ -35,12 +45,37 @@
   "license": "MIT",
   "licenseFilename": "LICENSE",
   "readmeFilename": "README.md",
-  "devDependencies": {
-    "react": "^16.8.3",
-    "react-native": "^0.62.3",
-    "typescript": "^5.1.6"
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.74.0"
   },
-  "dependencies": {
-    "user": "0.0.0"
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "react": "18.2.0",
+    "react-native": "0.74.5",
+    "react-native-builder-bob": "^0.30.0",
+    "typescript": "^5.4.0"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      "commonjs",
+      "module",
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  },
+  "codegenConfig": {
+    "name": "RNUpshotSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.upshotreactlibrary"
+    }
   }
 }

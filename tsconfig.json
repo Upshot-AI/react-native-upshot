@@ -1,14 +1,22 @@
 {
   "compilerOptions": {
-    "declaration": true,
-    "allowJs": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./",
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "rootDir": ".",
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": false,
+    "types": ["react-native"]
   },
-  "include": ["*.js"],
-  "exclude": ["node_modules"]
+  "include": ["src"],
+  "exclude": ["node_modules", "lib"]
 }

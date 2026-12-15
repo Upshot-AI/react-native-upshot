@@ -57,3 +57,11 @@ buck-out/
 
 # CocoaPods
 /ios/Pods/
+
+# Library build output
+lib/
+
+# Eclipse / Buildship
+android/.settings/
+android/.classpath
+android/.project

@@ -103,7 +103,7 @@ dependencies {
     implementation "com.facebook.react:react-android"
     implementation "com.google.firebase:firebase-messaging:${safeExtGet('firebaseMessagingVersion', '24.0.0')}"
     // Override from the app with `ext.upshotAndroidSdk = "<coordinate>"` in android/build.gradle.
-    implementation safeExtGet("upshotAndroidSdk", "com.github.upshot-git:upshottestrepo:2.2")
+    implementation safeExtGet("upshotAndroidSdk", "com.github.upshot-git:upshottestrepo:2.3")
 
     // The JitPack POM of the Upshot Android SDK lists no dependencies, so the libraries it uses are
     // declared here (same versions as the SDK's own build). Newer versions in the app win.

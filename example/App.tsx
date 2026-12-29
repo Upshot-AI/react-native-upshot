@@ -1,192 +1,110 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, BackHandler, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import Upshot, {
-  UpshotActivityType,
-  UpshotEvents,
-  UpshotGender,
-  UpshotRewardHistory,
-} from 'react-native-upshotsdk';
+import Upshot, { UpshotActivityType, UpshotEvents } from 'react-native-upshotsdk';
 import type { UpshotEventName } from 'react-native-upshotsdk';
+import { addLog, short } from './src/log';
+import type { ScreenName } from './src/navigation';
+import EventsScreen from './src/screens/EventsScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import LogScreen from './src/screens/LogScreen';
+import RewardsScreen from './src/screens/RewardsScreen';
+import UserDetailsScreen from './src/screens/UserDetailsScreen';
+import UserInfoScreen from './src/screens/UserInfoScreen';
+import { PromptProvider } from './src/ui';
 import upshotConfig from './src/upshot.config';
 
-type LogEntry = { id: number; ok: boolean; text: string };
+/** Requested once campaigns are loaded, as in the iOS Sample. Finding nothing is normal. */
+const LOADED_TAG = 'Upshot_Loaded';
 
-const short = (value: unknown) => {
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  return text && text.length > 300 ? `${text.slice(0, 300)}…` : String(text);
-};
-
+/** Manual test app for the plugin, modelled on the Sample app of the iOS SDK. */
 function App(): React.JSX.Element {
-  const [log, setLog] = useState<LogEntry[]>([]);
-  const counter = useRef(0);
-
-  const add = useCallback((ok: boolean, text: string) => {
-    console.log(`[UPSHOT] ${ok ? 'OK  ' : 'FAIL'} ${text}`);
-    counter.current += 1;
-    const entry = { id: counter.current, ok, text };
-    setLog((prev) => [entry, ...prev].slice(0, 200));
-  }, []);
-
-  const check = useCallback(
-    async (name: string, call: () => Promise<unknown> | unknown) => {
-      try {
-        const result = await call();
-        add(true, `${name} → ${short(result)}`);
-      } catch (error) {
-        add(false, `${name} → ${error instanceof Error ? error.message : String(error)}`);
-      }
-    },
-    [add]
-  );
+  const [screen, setScreen] = useState<ScreenName>('Upshot');
+  const [auth, setAuth] = useState('Connecting…');
+  const [version, setVersion] = useState('');
 
   useEffect(() => {
     const names = Object.values(UpshotEvents) as UpshotEventName[];
     const subscriptions = names.map((name) =>
-      Upshot.addListener(name, (event: unknown) => add(true, `event ${name} ${short(event)}`))
+      Upshot.addListener(name, (event: unknown) => addLog(true, `event ${name} ${short(event)}`))
+    );
+    subscriptions.push(
+      Upshot.addListener(UpshotEvents.AuthStatus, ({ status, error }) => {
+        setAuth(status ? 'Authenticated' : `Authentication failed: ${error}`);
+        Upshot.getSDKVersion().then(setVersion);
+      }),
+      Upshot.addListener(UpshotEvents.CampaignDetailsLoaded, () =>
+        Upshot.showActivityWithType(UpshotActivityType.any, LOADED_TAG)
+      ),
+      Upshot.addListener(UpshotEvents.DeepLink, (params) =>
+        Alert.alert('Deeplink', JSON.stringify(params, null, 2))
+      ),
+      Upshot.addListener(UpshotEvents.ActivityError, ({ code, error, tag }) => {
+        if (tag !== LOADED_TAG) {
+          Alert.alert('Activity error', `${error} (${code})`);
+        }
+      })
     );
     Upshot.initializeUpshotUsingOptions(upshotConfig);
     return () => subscriptions.forEach((s) => s?.remove());
-  }, [add]);
+  }, []);
 
-  const runAll = useCallback(async () => {
-    add(true, '--- run all ---');
-    await check('isAuthenticated', () => Upshot.isAuthenticated());
-    await check('getSDKVersion', () => Upshot.getSDKVersion());
-    await check('getUserId', () => Upshot.getUserId());
-    await check('setDispatchInterval(30)', () => Upshot.setDispatchInterval(30));
-    await check('setSessionTimeout(60000)', () => Upshot.setSessionTimeout(60000));
-    await check('createPageViewEvent', () => Upshot.createPageViewEvent('SmokeTestScreen'));
-    const eventId = await Upshot.createCustomEvent('rn_smoke_timed', { step: 1 }, true);
-    add(eventId != null, `createCustomEvent(timed) → ${eventId}`);
-    if (eventId) {
-      await check('setValueAndClose', () =>
-        Upshot.setValueAndClose({ closed: true, price: 9.99 }, eventId)
-      );
-    }
-    await check('createCustomEvent(nested)', () =>
-      Upshot.createCustomEvent('rn_smoke', { sku: 'A1', price: 9.99, qty: 2, tags: ['x', 'y'] }, false)
-    );
-    await check('setLocation', () =>
-      Upshot.setLocation(17.385044, 78.486671, 'Hyderabad', 'Telangana', 'India')
-    );
-    await check('createLocationEvent', () => Upshot.createLocationEvent(17.385044, 78.486671));
-    await check('createAttributionEvent', () =>
-      Upshot.createAttributionEvent({
-        attributionSource: 'rn-example',
-        utm_source: 'smoke',
-        utm_medium: 'test',
-        utm_campaign: 'v1',
-      })
-    );
-    await check('setUserProfile', () =>
-      Upshot.setUserProfile({
-        firstName: 'RN',
-        lastName: 'Smoke',
-        age: 30,
-        gender: UpshotGender.reset,
-        email_opt: 0,
-        plan: 'gold',
-        score: 9.99,
-        verified: true,
-      })
-    );
-    await check('getUserDetails', () => Upshot.getUserDetails());
-    await check('dispatchEventsWithTimedEvents', () => Upshot.dispatchEventsWithTimedEvents(true));
-    await check('getUserBadges', () => Upshot.getUserBadges());
-    await check('fetchInboxInfo', () => Upshot.fetchInboxInfo());
-    await check('getNotificationList', () =>
-      Upshot.getNotificationList({ limit: 5, filter: 'all' })
-    );
-    await check('getUnreadNotificationsCount', () => Upshot.getUnreadNotificationsCount(3, 30));
-    await check('updateNotificationReadStatus', () =>
-      Upshot.updateNotificationReadStatus('rn-smoke-unknown-id')
-    );
-    await check('getStreaksData', () => Upshot.getStreaksData());
-    await check('getRewardsList', () => Upshot.getRewardsList());
-    await check('getRewardHistoryForProgram', () =>
-      Upshot.getRewardHistoryForProgram('rn-smoke-program', UpshotRewardHistory.entire)
-    );
-    await check('getRewardRulesForProgram', () =>
-      Upshot.getRewardRulesForProgram('rn-smoke-program')
-    );
-    await check('getPushClickPayload', () => Upshot.getPushClickPayload());
-    // Legacy callback signature still works.
-    await new Promise<void>((resolve) =>
-      Upshot.getUserId((userId: string) => {
-        add(typeof userId === 'string', `legacy getUserId(callback) → ${userId}`);
-        resolve();
-      })
-    );
-    add(true, '--- run all done ---');
-  }, [add, check]);
-
-  // Run the suite once, as soon as the first authentication result arrives.
+  const goBack = useCallback(() => setScreen('Upshot'), []);
   useEffect(() => {
-    let ran = false;
-    const subscription = Upshot.addListener(UpshotEvents.AuthStatus, () => {
-      if (!ran) {
-        ran = true;
-        runAll();
-      }
+    if (screen === 'Upshot') {
+      return;
+    }
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
     });
-    return () => subscription?.remove();
-  }, [runAll]);
-
-  const buttons: Array<[string, () => void]> = [
-    ['Run all data APIs', runAll],
-    ['showActivity (any)', () => Upshot.showActivityWithType(UpshotActivityType.any, '')],
-    ['showActivity (scratch card)', () => Upshot.showActivityWithType(UpshotActivityType.scratchCard, '')],
-    ['Badges screen', () => Upshot.showUserBadgesScreen()],
-    ['Notification list screen', () => Upshot.showNotificationListScreen()],
-    ['Fun Zone screen', () => Upshot.showFunzoneScreen()],
-    ['Register for push', () => Upshot.registerForPush()],
-    ['Remove tutorials', () => Upshot.removeTutorials()],
-    ['Terminate', () => Upshot.terminate()],
-    ['Re-initialise', () => Upshot.initializeUpshotUsingOptions(upshotConfig)],
-    ['Clear log', () => setLog([])],
-  ];
+    return () => subscription.remove();
+  }, [screen, goBack]);
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>Upshot smoke test</Text>
-        <View style={styles.buttons}>
-          {buttons.map(([label, onPress]) => (
-            <Pressable key={label} style={styles.button} onPress={onPress} testID={label}>
-              <Text style={styles.buttonText}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <ScrollView style={styles.log}>
-          {log.map((entry) => (
-            <Text key={entry.id} style={[styles.logLine, !entry.ok && styles.fail]}>
-              {entry.ok ? '✓' : '✗'} {entry.text}
-            </Text>
-          ))}
-        </ScrollView>
+        <PromptProvider>
+          <View style={styles.header}>
+            {screen === 'Upshot' ? null : (
+              <Pressable testID="Back" accessibilityRole="button" onPress={goBack} hitSlop={12}>
+                <Text style={styles.back}>‹ Back</Text>
+              </Pressable>
+            )}
+            <View style={styles.titles}>
+              <Text style={styles.title}>{screen}</Text>
+              <Text testID="authStatus" style={styles.subtitle}>
+                {version ? `SDK ${version} · ` : ''}
+                {auth}
+              </Text>
+            </View>
+          </View>
+          {/* Kept mounted, so the scroll position and tag survive opening a screen. */}
+          <View style={screen === 'Upshot' ? styles.body : styles.hidden}>
+            <HomeScreen open={setScreen} />
+          </View>
+          {screen === 'Smoke Test' ? <LogScreen smokeTest /> : null}
+          {screen === 'Event Log' ? <LogScreen /> : null}
+          {screen === 'UserInfo' ? <UserInfoScreen /> : null}
+          {screen === 'User Details' ? <UserDetailsScreen /> : null}
+          {screen === 'Events' ? <EventsScreen /> : null}
+          {screen === 'Rewards' ? <RewardsScreen /> : null}
+        </PromptProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', paddingHorizontal: 12 },
-  title: { fontSize: 20, fontWeight: '600', marginVertical: 8 },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  button: { backgroundColor: '#1f6feb', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6 },
-  buttonText: { color: '#fff', fontSize: 13 },
-  log: { flex: 1, marginTop: 10 },
-  logLine: { fontSize: 11, fontFamily: 'Menlo', marginBottom: 4, color: '#1a1a1a' },
-  fail: { color: '#c62828' },
+  container: { flex: 1, backgroundColor: '#fff' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#e3e3e3' },
+  back: { fontSize: 17, color: '#1f6feb' },
+  titles: { flex: 1 },
+  title: { fontSize: 20, fontWeight: '700', color: '#1a1a1a' },
+  subtitle: { fontSize: 12, color: '#666' },
+  body: { flex: 1 },
+  hidden: { display: 'none' },
 });
 
 export default App;

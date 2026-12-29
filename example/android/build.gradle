@@ -6,8 +6,6 @@ buildscript {
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
         kotlinVersion = "2.2.0"
-        // Locally built Upshot Android SDK, see scripts/link-local-sdks.sh.
-        upshotAndroidSdk = "com.brandkinesis:final:2.0"
     }
     repositories {
         google()
@@ -24,6 +22,6 @@ apply plugin: "com.facebook.react.rootproject"
 
 allprojects {
     repositories {
-        maven { url = uri("$rootDir/local-maven") }
+        maven { url = uri("https://jitpack.io") }
     }
 }

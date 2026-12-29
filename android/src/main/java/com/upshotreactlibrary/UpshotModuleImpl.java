@@ -102,12 +102,12 @@ public class UpshotModuleImpl {
             return;
         }
         Bundle bundle = UpshotConverter.toBundle(UpshotConverter.toJson(options));
-        UpshotLifecycle.get().initUsingOptions(context, bundle);
+        UpshotLifecycle.get().initUsingOptions(context, context.getCurrentActivity(), bundle);
         fetchTokenFromFirebaseSdk();
     }
 
     public void initializeUpshot() {
-        UpshotLifecycle.get().initUsingConfig(context);
+        UpshotLifecycle.get().initUsingConfig(context, context.getCurrentActivity());
         fetchTokenFromFirebaseSdk();
     }
 
@@ -365,6 +365,12 @@ public class UpshotModuleImpl {
     }
 
     public void disableUser(final Promise promise) {
+        // Before authentication the SDK ignores the call and never calls back, which would
+        // leave the Promise pending forever.
+        if (!BrandKinesis.getBKInstance().isBkAuthenticated()) {
+            promise.resolve(false);
+            return;
+        }
         final AtomicBoolean settled = new AtomicBoolean(false);
         BrandKinesis.getBKInstance().disableUser(context.getApplicationContext(), status -> {
             if (settled.compareAndSet(false, true)) {

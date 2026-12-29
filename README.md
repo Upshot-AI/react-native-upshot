@@ -6,7 +6,7 @@ notification list, Fun Zone), push notifications, streaks and rewards.
 
 - React Native **0.74 and later**, on the old architecture and the New Architecture
   (TurboModules, bridgeless). React Native 0.82+ is New Architecture only and is supported.
-- iOS 13.4+, Android minSdk 21.
+- iOS 15.0+, Android minSdk 24.
 
 Upgrading from 0.x? See [CHANGELOG.md](CHANGELOG.md#migrating-from-0x).
 
@@ -36,14 +36,14 @@ To pin a different Upshot Android SDK build, set it in the same file:
 
 ```groovy
 ext {
-    upshotAndroidSdk = "com.github.Upshot-AI:upshot-android-sdk:<version>"
+    upshotAndroidSdk = "<group>:<artifact>:<version>"
 }
 ```
 
-**Lifecycle (optional but recommended).** Make `MainApplication` extend
-`com.upshotreactlibrary.UpshotApplication` so Upshot tracks sessions from process start and
-creates the default notification channel. Without it, tracking starts the first time JS
-calls `initializeUpshotUsingOptions`.
+**Sessions need no lifecycle code.** The Android SDK tracks the app's foreground and
+background state itself. Optionally, make `MainApplication` extend
+`com.upshotreactlibrary.UpshotApplication` to create the default notification channel at
+process start.
 
 ## Usage
 
@@ -130,7 +130,7 @@ but are deprecated.
 | `sendPushDataToUpshot(payload)` | Reports a push tap to Upshot. Only for taps your own code handles: taps forwarded as described under Push notifications are already reported, and calling this again counts them twice. |
 | `displayNotification(payload)` | Android only: renders an Upshot data message. |
 | `getPushClickPayload(): Promise<object \| null>` | Last tapped push, cleared once read. |
-| `getNotificationList({ limit, loadMore, fromLastDays, filter, search }): Promise<object[]>` | `filter`: `all`, `read` or `unread`. |
+| `getNotificationList({ limit, loadMore, fromLastDays, filter, search }): Promise<object[]>` | `fromLastDays`: 1 to 90, default 10. `filter`: `all`, `read` or `unread`. |
 | `getUnreadNotificationsCount(inboxType, fromLastDays): Promise<number>` | `inboxType`: 1 in-app, 2 push, 3 all. |
 | `updateNotificationReadStatus(id): Promise<{ status, error }>` | |
 

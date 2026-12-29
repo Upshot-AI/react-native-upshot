@@ -17,7 +17,7 @@ end
 target 'UpshotExample' do
   config = use_native_modules!
 
-  # Locally built Upshot iOS SDK, see scripts/link-local-sdks.sh.
+  # Local Upshot.xcframework instead of the published pod, see scripts/link-local-ios-sdk.sh.
   pod 'Upshot', :path => './LocalPods'
 
   use_react_native!(

@@ -256,7 +256,10 @@ const Upshot = {
     return withCallbacks('getSDKVersion', Native.getSDKVersion(), callback);
   },
 
-  /** Disables (GDPR delete) the current user. */
+  /**
+   * Disables (GDPR delete) the current user. Resolves to `false` when the request failed or,
+   * on Android, when the SDK is not authenticated yet.
+   */
   disableUser(callback?: Callback<boolean>): Promise<boolean> {
     return withCallbacks('disableUser', Native.disableUser(), callback);
   },
@@ -373,7 +376,7 @@ const Upshot = {
       Native.getNotificationList({
         limit: opts.limit,
         loadMore: opts.loadMore ?? false,
-        fromLastDays: opts.fromLastDays ?? 0,
+        fromLastDays: opts.fromLastDays ?? 10,
         filter: opts.filter ?? '',
         search: opts.search ?? '',
       }) as Promise<JsonObject[]>,

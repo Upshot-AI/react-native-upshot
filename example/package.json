@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "link-sdks": "scripts/link-local-sdks.sh"
+    "link-ios-sdk": "scripts/link-local-ios-sdk.sh"
   },
   "dependencies": {
     "react": "19.3.0",

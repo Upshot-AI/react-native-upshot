@@ -12,33 +12,26 @@ import com.brandkinesis.activitymanager.BKActivityError;
 import com.brandkinesis.activitymanager.BKActivityTypes;
 import com.brandkinesis.callback.BKAuthCallback;
 import com.brandkinesis.callback.BrandKinesisCallback;
-import com.brandkinesis.utils.BKAppStatusUtil;
 import com.brandkinesis.webscreen.BKWebScreenType;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Owns SDK initialisation and the app foreground/background cycle.
+ * Owns SDK initialisation and the global callback.
  *
- * The Upshot SDK expects to be terminated when the app goes to the background and
- * re-initialised when it comes back (its session-timeout logic runs on re-init).
- * Apps can extend {@link UpshotApplication} to get this from process start; otherwise
- * it is registered the first time JS initialises the SDK.
+ * The app's foreground/background cycle is not handled here: the Android SDK observes it itself
+ * and resumes the session, or starts a new one after the session timeout. Terminating on every
+ * background (as 1.x did) would end the session each time.
  */
-final class UpshotLifecycle implements BKAppStatusUtil.BKAppStatusListener {
+final class UpshotLifecycle {
 
-    private static final String INIT_CONFIG = "Config";
-    private static final String INIT_OPTIONS = "Options";
     private static final String TECHNOLOGY_TYPE = "ReactNative";
 
     private static final UpshotLifecycle INSTANCE = new UpshotLifecycle();
 
     @Nullable
     private Application application;
-    private boolean registered;
-    @Nullable
-    private String initType;
     @Nullable
     private Bundle options;
 
@@ -53,10 +46,6 @@ final class UpshotLifecycle implements BKAppStatusUtil.BKAppStatusListener {
         if (application == null) {
             application = (Application) context.getApplicationContext();
         }
-        if (!registered && application != null) {
-            registered = true;
-            BKAppStatusUtil.getInstance().register(application, this);
-        }
     }
 
     @Nullable
@@ -64,18 +53,16 @@ final class UpshotLifecycle implements BKAppStatusUtil.BKAppStatusListener {
         return application;
     }
 
-    synchronized void initUsingOptions(Context context, Bundle initOptions) {
+    synchronized void initUsingOptions(Context context, @Nullable Activity activity, Bundle initOptions) {
         register(context);
-        initType = INIT_OPTIONS;
         options = initOptions;
-        startUsingOptions();
+        startUsingOptions(activity);
     }
 
-    synchronized void initUsingConfig(Context context) {
+    synchronized void initUsingConfig(Context context, @Nullable Activity activity) {
         register(context);
-        initType = INIT_CONFIG;
         options = null;
-        startUsingConfig();
+        startUsingConfig(activity);
     }
 
     void terminate() {
@@ -84,26 +71,35 @@ final class UpshotLifecycle implements BKAppStatusUtil.BKAppStatusListener {
         }
     }
 
-    private void startUsingOptions() {
+    /**
+     * The visible Activity if there is one, otherwise the Application. The SDK shows its overlays
+     * (actions and web screens) in the resumed Activity, and it only sees an Activity that resumed
+     * before initialisation, as here, when that Activity is passed in.
+     */
+    private Context initContext(@Nullable Activity activity) {
+        return activity != null ? activity : application;
+    }
+
+    private void startUsingOptions(@Nullable Activity activity) {
         if (application == null || options == null) {
             return;
         }
         try {
             setGlobalCallback();
-            BrandKinesis.initialiseBrandKinesis(application, new Bundle(options), null);
+            BrandKinesis.initialiseBrandKinesis(initContext(activity), new Bundle(options), null);
             BrandKinesis.getBKInstance().setTechnologyType(application, TECHNOLOGY_TYPE);
         } catch (Exception e) {
             UpshotModuleImpl.logException(e);
         }
     }
 
-    private void startUsingConfig() {
+    private void startUsingConfig(@Nullable Activity activity) {
         if (application == null) {
             return;
         }
         try {
             setGlobalCallback();
-            BrandKinesis.initialiseBrandKinesis(application, new BKAuthCallback() {
+            BrandKinesis.initialiseBrandKinesis(initContext(activity), new BKAuthCallback() {
                 @Override
                 public void onAuthenticationError(String errorMsg) {
                     UpshotModuleImpl.onAuthStatus(false, errorMsg);
@@ -118,26 +114,6 @@ final class UpshotLifecycle implements BKAppStatusUtil.BKAppStatusListener {
         } catch (Exception e) {
             UpshotModuleImpl.logException(e);
         }
-    }
-
-    /* BKAppStatusListener */
-
-    @Override
-    public synchronized void onAppComesForeground(Activity activity) {
-        if (INIT_CONFIG.equals(initType)) {
-            startUsingConfig();
-        } else if (INIT_OPTIONS.equals(initType)) {
-            startUsingOptions();
-        }
-    }
-
-    @Override
-    public void onAppGoesBackground() {
-        terminate();
-    }
-
-    @Override
-    public void onAppRemovedFromRecentsList() {
     }
 
     private static void setGlobalCallback() {

@@ -77,7 +77,7 @@ export interface UpshotNotificationListOptions {
   limit: number;
   /** `false` fetches from the start, `true` fetches the next page. */
   loadMore?: boolean;
-  /** Only notifications from the last N days. */
+  /** Only notifications from the last N days: 1 to 90. Default 10. */
   fromLastDays?: number;
   filter?: 'all' | 'read' | 'unread';
   search?: string;

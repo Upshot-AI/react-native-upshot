@@ -74,7 +74,7 @@ yarn-error.log
 !.yarn/sdks
 !.yarn/versions
 
-# Locally built Upshot SDKs (scripts/link-local-sdks.sh)
+# Local Upshot SDKs (iOS: scripts/link-local-ios-sdk.sh)
 /android/local-maven/
 /ios/LocalPods/
 

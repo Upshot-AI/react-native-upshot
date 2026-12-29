@@ -40,8 +40,8 @@ on both the old architecture and the New Architecture.
   package. Before, taps never reached the receiver unless the app added that meta-data.
 - Android: the receiver does not open the app again when the SDK already did
   (`BkPushLaunchActivity`).
-- Android: built with AGP 8 namespace support, `react-android`, compile/target SDK 35, minSdk 21.
-- iOS: minimum iOS 13.4; the podspec no longer excludes arm64 simulators or changes the host
+- Android: built with AGP 8 namespace support, `react-android`, compile/target SDK 35, minSdk 24.
+- iOS: minimum iOS 15.0; the podspec no longer excludes arm64 simulators or changes the host
   app's build settings.
 
 ### Deprecated

@@ -14,8 +14,9 @@ Pod::Spec.new do |s|
   s.social_media_url = "https://twitter.com/upshot_ai"
   s.license      = { :type => "MIT", :file => "LICENSE" }
   s.authors      = { "Upshot" => "developer@upshot.ai" }
-  # React Native's own minimum; the fallback covers being read outside a React Native project.
-  s.platforms    = { :ios => (respond_to?(:min_ios_version_supported, true) ? min_ios_version_supported : "13.4") }
+  # The Upshot iOS SDK 2.0 needs iOS 15.0; a newer React Native minimum wins.
+  rn_min_ios     = respond_to?(:min_ios_version_supported, true) ? min_ios_version_supported : "15.0"
+  s.platforms    = { :ios => [rn_min_ios, "15.0"].max_by { |v| Gem::Version.new(v) } }
   s.source       = { :git => package["repository"]["url"], :tag => "#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm}"

@@ -4,6 +4,8 @@ import type { UpshotInitOptionsConfig } from 'react-native-upshotsdk';
  * Put your own credentials in src/upshot.config.local.ts (gitignored):
  *
  *   export default { bkApplicationID: '...', bkApplicationOwnerID: '...' };
+ *
+ * Add `appuid` for Lite app IDs only. For any other app, set it on the UserInfo screen.
  */
 let local: Partial<UpshotInitOptionsConfig> = {};
 try {
@@ -15,7 +17,6 @@ try {
 const config: UpshotInitOptionsConfig = {
   bkApplicationID: '',
   bkApplicationOwnerID: '',
-  appuid: 'rn-example-user',
   bkExceptionHandler: true,
   ...local,
 };

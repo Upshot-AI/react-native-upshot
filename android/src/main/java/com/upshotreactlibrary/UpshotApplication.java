@@ -17,10 +17,9 @@ import java.util.regex.Pattern;
 import dalvik.system.ZipPathValidator;
 
 /**
- * Optional base class for the host app's Application. Extending it registers the
- * Upshot foreground/background lifecycle at process start and creates the default
- * notification channel. Without it, the lifecycle is registered on the first
- * `initializeUpshotUsingOptions` call from JS.
+ * Optional base class for the host app's Application. Extending it creates the default
+ * notification channel at process start. Sessions need no lifecycle wiring: the Android SDK
+ * tracks the app's foreground and background state itself.
  */
 public class UpshotApplication extends Application {
 
